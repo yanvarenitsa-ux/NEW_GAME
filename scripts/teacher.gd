@@ -11,7 +11,8 @@ const AttackScript = preload("res://scripts/teacher_attack.gd")
 
 func _ready() -> void:
     add_to_group("enemies")
-    if teacher_type.begins_with("boss"):
+    var is_boss: bool = teacher_type.begins_with("boss")
+    if is_boss:
         health = 24
     var collision := CollisionShape2D.new()
     var shape := CapsuleShape2D.new()
@@ -22,12 +23,13 @@ func _ready() -> void:
     add_child(collision)
 
 func _physics_process(delta: float) -> void:
+    var is_boss: bool = teacher_type.begins_with("boss")
     patrol_time += delta
     attack_clock -= delta
     hit_cooldown = maxf(0.0, hit_cooldown - delta)
     var patrol_speed := 1.2 if teacher_type == "physics" else (1.7 if teacher_type == "math" else 0.85)
     var patrol_width := 65.0 if teacher_type != "craft" else 95.0
-    if teacher_type == "boss" and is_instance_valid(target):
+    if is_boss and is_instance_valid(target):
         var distance_x := target.global_position.x - global_position.x
         velocity.x = sign(distance_x) * 125.0 if abs(distance_x) > 155.0 else 0.0
     else:
@@ -57,7 +59,7 @@ func take_hit(amount: int = 1) -> void:
         queue_free()
 
 func _draw() -> void:
-    if teacher_type == "boss":
+    if teacher_type.begins_with("boss"):
         draw_circle(Vector2(0, 4), 35, Color(0.1, 0.08, 0.12, 0.25))
         draw_rect(Rect2(-30,-67,60,58),Color("#493b58"))
         draw_rect(Rect2(-25,-61,50,12),Color("#80658f"))
