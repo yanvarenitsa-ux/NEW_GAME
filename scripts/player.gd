@@ -147,8 +147,8 @@ func request_attack() -> void:
     for rival in get_tree().get_nodes_in_group("rivals"):
         if not is_instance_valid(rival):
             continue
-        var distance := global_position.distance_to(rival.global_position)
-        var direction := sign(rival.global_position.x - global_position.x)
+        var distance: float = global_position.distance_to(rival.global_position)
+        var direction: float = sign(rival.global_position.x - global_position.x)
         if distance <= 105.0 and (direction == facing or absf(rival.global_position.y - global_position.y) > 35.0):
             if rival.has_method("take_hit"):
                 rival.take_hit(1)
