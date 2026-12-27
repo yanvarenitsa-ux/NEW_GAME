@@ -6,7 +6,7 @@ const WORLD_WIDTH := 2600.0
 const FLOOR_Y := 610.0
 
 var player: CharacterBody2D
-var teacher: CharacterBody2D
+var teachers: Array[CharacterBody2D] = []
 var grades := 0
 var game_started := false
 var menu_layer: CanvasLayer
@@ -45,11 +45,9 @@ func _build_world() -> void:
     player.set_script(PlayerScript)
     player.position = Vector2(120,520)
     add_child(player)
-    teacher = CharacterBody2D.new()
-    teacher.name = "PhysicsTeacher"
-    teacher.set_script(TeacherScript)
-    teacher.position = Vector2(900,545)
-    add_child(teacher)
+    _make_teacher("physics", Vector2(900,545))
+    _make_teacher("math", Vector2(1580,545))
+    _make_teacher("craft", Vector2(2240,545))
     var camera := Camera2D.new()
     camera.position_smoothing_enabled = true
     camera.position_smoothing_speed = 5.0
@@ -59,6 +57,15 @@ func _build_world() -> void:
     camera.limit_bottom = 720
     player.add_child(camera)
     camera.enabled = true
+
+func _make_teacher(kind: String, pos: Vector2) -> void:
+    var enemy := CharacterBody2D.new()
+    enemy.name = kind.capitalize() + "Teacher"
+    enemy.set_script(TeacherScript)
+    enemy.teacher_type = kind
+    enemy.position = pos
+    add_child(enemy)
+    teachers.append(enemy)
 
 func _make_platform(pos: Vector2, dimensions: Vector2, tint: Color) -> void:
     var body := StaticBody2D.new()
@@ -212,18 +219,19 @@ func _process(_delta: float) -> void:
             collected[i] = true
             grades += 1
             _update_hud()
-    if is_instance_valid(teacher) and player.global_position.distance_to(teacher.global_position) < 44:
-        if player.is_attacking:
-            teacher.take_hit()
-        else:
-            player.take_damage()
+    for enemy in teachers:
+        if is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position) < 48:
+            if player.is_attacking:
+                enemy.take_hit()
+            else:
+                player.take_damage()
     if player.global_position.x > WORLD_WIDTH-60:
         _show_finish()
 
 func _update_hud() -> void:
     var label := hud_layer.get_node_or_null("Score") as Label
     if label:
-        label.text = "⭐ Оценки: %d     ❤️ Жизни: %d" % [grades,player.health]
+        label.text = "⭐ Оценки: %d     ❤️ Жизни: %d     Предмет: %s (Q)" % [grades,player.health,player.throwable_name()]
 
 func _show_finish() -> void:
     game_started = false
