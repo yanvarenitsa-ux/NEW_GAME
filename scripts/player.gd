@@ -15,6 +15,7 @@ var attack_timer := 0.0
 var throw_cooldown := 0.0
 var invulnerable := 0.0
 var facing := 1.0
+var walk_phase := 0.0
 var gender := "boy"
 var _q_was_down := false
 var throwable_index := 0
@@ -94,6 +95,8 @@ func _physics_process(delta: float) -> void:
     if invulnerable > 0:
         invulnerable -= delta
     move_and_slide()
+    if abs(velocity.x) > 10 or (on_ladder and abs(velocity.y) > 10):
+        walk_phase += delta * 12.0
     queue_redraw()
 
 func set_touch_axis(value: float) -> void:
@@ -144,15 +147,22 @@ func _draw() -> void:
         return
     var shirt := Color("#3978bd") if gender == "boy" else Color("#c45b9b")
     var hair := Color("#593b2d") if gender == "boy" else Color("#493044")
-    draw_rect(Rect2(-15,-42,30,29),shirt)
-    draw_circle(Vector2(0,-55),17,Color("#ffd2a6"))
-    draw_arc(Vector2(0,-58),17,PI,TAU,16,hair,8)
-    draw_circle(Vector2(-6,-56),2.5,Color("#26364a"))
-    draw_circle(Vector2(6,-56),2.5,Color("#26364a"))
-    draw_line(Vector2(-9,-46),Vector2(9,-46),Color("#a64d45"),2)
-    draw_rect(Rect2(-22,-39,9,24),Color("#d85d48"))
-    draw_line(Vector2(-8,-13),Vector2(-12,0),Color("#283c59"),7)
-    draw_line(Vector2(8,-13),Vector2(12,0),Color("#283c59"),7)
+    var moving := abs(velocity.x) > 10 or (on_ladder and abs(velocity.y) > 10)
+    var stride := sin(walk_phase) * 11.0 if moving else 0.0
+    var bob := abs(sin(walk_phase * 2.0)) * 2.0 if moving else 0.0
+    draw_rect(Rect2(-15,-42-bob,30,29),shirt)
+    draw_circle(Vector2(0,-55-bob),17,Color("#ffd2a6"))
+    draw_arc(Vector2(0,-58-bob),17,PI,TAU,16,hair,8)
+    draw_circle(Vector2(-6,-56-bob),2.5,Color("#26364a"))
+    draw_circle(Vector2(6,-56-bob),2.5,Color("#26364a"))
+    draw_line(Vector2(-9,-46-bob),Vector2(9,-46-bob),Color("#a64d45"),2)
+    draw_rect(Rect2(-22,-39-bob,9,24),Color("#d85d48"))
+    # Руки двигаются в противофазе с ногами.
+    draw_line(Vector2(-13,-36-bob),Vector2(-20-stride*0.55,-20),Color("#ffd2a6"),6)
+    draw_line(Vector2(13,-36-bob),Vector2(20+stride*0.55,-20),Color("#ffd2a6"),6)
+    # Ноги поочерёдно выносятся вперёд при ходьбе.
+    draw_line(Vector2(-7,-14-bob),Vector2(-8-stride,0),Color("#283c59"),7)
+    draw_line(Vector2(7,-14-bob),Vector2(8+stride,0),Color("#283c59"),7)
     if gender == "girl":
         draw_circle(Vector2(-15,-54),7,hair)
         draw_circle(Vector2(15,-54),7,hair)
