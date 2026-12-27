@@ -2,6 +2,7 @@ extends Node2D
 
 const PlayerScript = preload("res://scripts/player.gd")
 const TeacherScript = preload("res://scripts/teacher.gd")
+const BadGradeScript = preload("res://scripts/bad_grade.gd")
 const WORLD_WIDTH := 2600.0
 const FLOOR_Y := 610.0
 
@@ -48,6 +49,9 @@ func _build_world() -> void:
     _make_teacher("physics", Vector2(900,545))
     _make_teacher("math", Vector2(1580,545))
     _make_teacher("craft", Vector2(2240,545))
+    _make_bad_grade(Vector2(590,530))
+    _make_bad_grade(Vector2(1320,530))
+    _make_bad_grade(Vector2(2020,530))
     var camera := Camera2D.new()
     camera.position_smoothing_enabled = true
     camera.position_smoothing_speed = 5.0
@@ -63,9 +67,16 @@ func _make_teacher(kind: String, pos: Vector2) -> void:
     enemy.name = kind.capitalize() + "Teacher"
     enemy.set_script(TeacherScript)
     enemy.teacher_type = kind
+    enemy.target = player
     enemy.position = pos
     add_child(enemy)
     teachers.append(enemy)
+
+func _make_bad_grade(pos: Vector2) -> void:
+    var hazard := Area2D.new()
+    hazard.set_script(BadGradeScript)
+    hazard.position = pos
+    add_child(hazard)
 
 func _make_platform(pos: Vector2, dimensions: Vector2, tint: Color) -> void:
     var body := StaticBody2D.new()
@@ -151,7 +162,7 @@ func _build_menu() -> void:
     play.pressed.connect(_start_game)
     panel.add_child(play)
     var hint := Label.new()
-    hint.text = "A / D — движение     ПРОБЕЛ — прыжок     F — бросить карандаш     E — удар рюкзаком"
+    hint.text = "A / D — движение     ПРОБЕЛ — прыжок     F — бросить предмет     Q — сменить предмет"
     hint.add_theme_font_size_override("font_size",18)
     hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     hint.position = Vector2(0,555)
@@ -219,12 +230,6 @@ func _process(_delta: float) -> void:
             collected[i] = true
             grades += 1
             _update_hud()
-    for enemy in teachers:
-        if is_instance_valid(enemy) and player.global_position.distance_to(enemy.global_position) < 48:
-            if player.is_attacking:
-                enemy.take_hit()
-            else:
-                player.take_damage()
     _update_hud()
     if player.global_position.x > WORLD_WIDTH-60:
         _show_finish()
