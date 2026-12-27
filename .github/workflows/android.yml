@@ -35,7 +35,11 @@ jobs:
           grep -q 'export/android/java_sdk_path' ~/.config/godot/editor_settings-4.3.tres || echo 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"' >> ~/.config/godot/editor_settings-4.3.tres
           export ANDROID_HOME=/usr/lib/android-sdk
           export ANDROID_SDK_ROOT=/usr/lib/android-sdk
+          # sdkmanager may close the pipe after accepting licenses; ignore yes's SIGPIPE,
+          # but preserve sdkmanager's actual exit status.
+          set +o pipefail
           yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          set -o pipefail
           sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
           test -x "$ANDROID_HOME/build-tools/33.0.2/apksigner"
           mkdir -p build/android
