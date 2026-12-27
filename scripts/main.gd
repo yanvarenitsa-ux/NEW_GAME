@@ -1,0 +1,207 @@
+extends Node2D
+
+const PlayerScript = preload("res://scripts/player.gd")
+const TeacherScript = preload("res://scripts/teacher.gd")
+const WORLD_WIDTH := 2600.0
+const FLOOR_Y := 610.0
+
+var player: CharacterBody2D
+var teacher: CharacterBody2D
+var grades := 0
+var game_started := false
+var menu_layer: CanvasLayer
+var hud_layer: CanvasLayer
+var mobile_layer: CanvasLayer
+var grade_positions := [Vector2(470, 520), Vector2(760, 420), Vector2(1120, 520), Vector2(1510, 420), Vector2(1900, 520), Vector2(2240, 420)]
+var collected: Array[bool] = []
+
+func _ready() -> void:
+    for i in grade_positions.size():
+        collected.append(false)
+    _build_world()
+    _build_menu()
+
+func _build_world() -> void:
+    var sky := Polygon2D.new()
+    sky.polygon = PackedVector2Array([Vector2(-1000,-100),Vector2(WORLD_WIDTH+1000,-100),Vector2(WORLD_WIDTH+1000,720),Vector2(-1000,720)])
+    sky.color = Color("#8bd5f5")
+    sky.z_index = -10
+    add_child(sky)
+    for i in range(15):
+        var building := Polygon2D.new()
+        var x := float(i) * 190.0 - 50
+        building.polygon = PackedVector2Array([Vector2(x,470),Vector2(x+25,390),Vector2(x+155,390),Vector2(x+180,470)])
+        building.color = Color("#79b5a8") if i % 2 == 0 else Color("#91c5b7")
+        building.z_index = -5
+        add_child(building)
+    _make_platform(Vector2(WORLD_WIDTH/2.0,FLOOR_Y+45),Vector2(WORLD_WIDTH,90),Color("#e8a65d"))
+    for data in [[650,485,230],[1030,390,250],[1450,485,250],[1850,390,260],[2250,485,240]]:
+        _make_platform(Vector2(data[0],data[1]),Vector2(data[2],24),Color("#f4c56b"))
+    for data in [[650,545],[1030,450],[1450,545],[1850,450]]:
+        _make_ladder(Vector2(data[0],data[1]),120)
+    player = CharacterBody2D.new()
+    player.name = "Player"
+    player.set_script(PlayerScript)
+    player.position = Vector2(120,520)
+    add_child(player)
+    teacher = CharacterBody2D.new()
+    teacher.name = "PhysicsTeacher"
+    teacher.set_script(TeacherScript)
+    teacher.position = Vector2(900,545)
+    add_child(teacher)
+    var camera := Camera2D.new()
+    camera.position_smoothing_enabled = true
+    camera.position_smoothing_speed = 5.0
+    camera.limit_left = 0
+    camera.limit_right = int(WORLD_WIDTH)
+    camera.limit_top = 0
+    camera.limit_bottom = 720
+    player.add_child(camera)
+    camera.enabled = true
+
+func _make_platform(pos: Vector2, dimensions: Vector2, tint: Color) -> void:
+    var body := StaticBody2D.new()
+    body.position = pos
+    var visual := Polygon2D.new()
+    visual.polygon = PackedVector2Array([Vector2(-dimensions.x/2,-dimensions.y/2),Vector2(dimensions.x/2,-dimensions.y/2),Vector2(dimensions.x/2,dimensions.y/2),Vector2(-dimensions.x/2,dimensions.y/2)])
+    visual.color = tint
+    body.add_child(visual)
+    var collision := CollisionShape2D.new()
+    var shape := RectangleShape2D.new()
+    shape.size = dimensions
+    collision.shape = shape
+    body.add_child(collision)
+    add_child(body)
+
+func _make_ladder(pos: Vector2, height: float) -> void:
+    var ladder := Node2D.new()
+    ladder.position = pos
+    var rails := Line2D.new()
+    rails.points = PackedVector2Array([Vector2(-17,height/2),Vector2(-17,-height/2),Vector2(17,-height/2),Vector2(17,height/2)])
+    rails.width = 7
+    rails.default_color = Color("#9b6542")
+    ladder.add_child(rails)
+    for y in range(-int(height/2),int(height/2),22):
+        var rung := Line2D.new()
+        rung.points = PackedVector2Array([Vector2(-17,y),Vector2(17,y)])
+        rung.width = 5
+        rung.default_color = Color("#c58b58")
+        ladder.add_child(rung)
+    add_child(ladder)
+
+func _build_menu() -> void:
+    menu_layer = CanvasLayer.new()
+    add_child(menu_layer)
+    var panel := ColorRect.new()
+    panel.color = Color(0.08,0.15,0.24,0.88)
+    panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    menu_layer.add_child(panel)
+    var title := Label.new()
+    title.text = "ШКОЛЬНЫЙ ПОБЕГ"
+    title.add_theme_font_size_override("font_size",64)
+    title.add_theme_color_override("font_color",Color("#ffe28a"))
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.position = Vector2(0,145)
+    title.size = Vector2(1280,90)
+    panel.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "Собери хорошие оценки и не попадись учителям!"
+    subtitle.add_theme_font_size_override("font_size",25)
+    subtitle.add_theme_color_override("font_color",Color.WHITE)
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.position = Vector2(0,245)
+    subtitle.size = Vector2(1280,45)
+    panel.add_child(subtitle)
+    var play := Button.new()
+    play.text = "ИГРАТЬ"
+    play.position = Vector2(490,350)
+    play.size = Vector2(300,75)
+    play.add_theme_font_size_override("font_size",32)
+    play.pressed.connect(_start_game)
+    panel.add_child(play)
+    var hint := Label.new()
+    hint.text = "A / D — движение     ПРОБЕЛ — прыжок     E — удар рюкзаком"
+    hint.add_theme_font_size_override("font_size",18)
+    hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    hint.position = Vector2(0,555)
+    hint.size = Vector2(1280,40)
+    panel.add_child(hint)
+
+func _start_game() -> void:
+    game_started = true
+    menu_layer.queue_free()
+    _build_hud()
+    _build_mobile_controls()
+
+func _build_hud() -> void:
+    hud_layer = CanvasLayer.new()
+    add_child(hud_layer)
+    var label := Label.new()
+    label.name = "Score"
+    label.text = "⭐ Оценки: 0     ❤️ Жизни: 3"
+    label.position = Vector2(24,18)
+    label.add_theme_font_size_override("font_size",27)
+    label.add_theme_color_override("font_color",Color("#26364a"))
+    hud_layer.add_child(label)
+
+func _build_mobile_controls() -> void:
+    mobile_layer = CanvasLayer.new()
+    mobile_layer.layer = 2
+    add_child(mobile_layer)
+    _mobile_button("◀",Vector2(35,575),"left")
+    _mobile_button("▶",Vector2(125,575),"right")
+    _mobile_button("▲",Vector2(1120,575),"jump")
+    _mobile_button("🎒",Vector2(1210,575),"attack")
+
+func _mobile_button(caption: String,pos: Vector2,action: String) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.position = pos
+    button.size = Vector2(72,72)
+    button.add_theme_font_size_override("font_size",28)
+    mobile_layer.add_child(button)
+    if action == "left":
+        button.button_down.connect(func(): player.set_touch_axis(-1))
+        button.button_up.connect(func(): player.set_touch_axis(0))
+    elif action == "right":
+        button.button_down.connect(func(): player.set_touch_axis(1))
+        button.button_up.connect(func(): player.set_touch_axis(0))
+    elif action == "jump":
+        button.pressed.connect(func(): player.request_jump())
+    else:
+        button.pressed.connect(func(): player.request_attack())
+
+func _process(_delta: float) -> void:
+    if not game_started:
+        return
+    for i in grade_positions.size():
+        if not collected[i] and player.global_position.distance_to(grade_positions[i]) < 48:
+            collected[i] = true
+            grades += 1
+            _update_hud()
+    if is_instance_valid(teacher) and player.global_position.distance_to(teacher.global_position) < 44:
+        if player.is_attacking:
+            teacher.take_hit()
+        else:
+            player.take_damage()
+    if player.global_position.x > WORLD_WIDTH-60:
+        _show_finish()
+
+func _update_hud() -> void:
+    var label := hud_layer.get_node_or_null("Score") as Label
+    if label:
+        label.text = "⭐ Оценки: %d     ❤️ Жизни: %d" % [grades,player.health]
+
+func _show_finish() -> void:
+    game_started = false
+    var panel := ColorRect.new()
+    panel.color = Color(0.08,0.15,0.24,0.9)
+    panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    hud_layer.add_child(panel)
+    var message := Label.new()
+    message.text = "УРА! ТЫ ДОБРАЛСЯ ДО СВОБОДЫ!\nСобрано хороших оценок: %d" % grades
+    message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    message.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    message.add_theme_font_size_override("font_size",38)
+    panel.add_child(message)
