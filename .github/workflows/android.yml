@@ -41,21 +41,21 @@ jobs:
           sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
-          echo "=== Android SDK contents ==="
-          ls -la "$ANDROID_HOME"
           echo "=== Godot export templates ==="
-          ls -la ~/.local/share/godot/export_templates/
-          if [ -d ~/.local/share/godot/export_templates/4.3.stable ]; then
-            ls -la ~/.local/share/godot/export_templates/4.3.stable/
-          else
-            echo "ERROR: Godot 4.3 export template directory is missing"
-            exit 1
-          fi
+          find ~/.local/share/godot/export_templates -maxdepth 2 -type f -printf '%p\n'
+          test -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk
           mkdir -p build/android
           keytool -genkeypair -v -keystore /tmp/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
       - name: Import and validate project
-        run: godot --headless --editor --path . --quit --verbose
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit --verbose 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot-import.log; then
+            echo "GDScript errors found; stopping before Android export."
+            exit 1
+          fi
 
       - name: Start Android Debug Bridge
         shell: bash
