@@ -13,6 +13,9 @@ var throw_cooldown := 0.0
 var invulnerable := 0.0
 var facing := 1.0
 var gender := "boy"
+var _q_was_down := false
+var throwable_index := 0
+var throwable_names := ["Карандаш", "Ластик", "Линейка"]
 
 func _ready() -> void:
     var collision := CollisionShape2D.new()
@@ -42,6 +45,10 @@ func _physics_process(delta: float) -> void:
         facing = sign(axis)
     if (Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_action_just_pressed("ui_accept")) and is_on_floor():
         velocity.y = JUMP_VELOCITY
+    if Input.is_action_just_pressed("ui_page_up") or Input.is_key_pressed(KEY_Q):
+        if not Input.is_key_pressed(KEY_Q) or not _q_was_down:
+            throwable_index = (throwable_index + 1) % throwable_names.size()
+    _q_was_down = Input.is_key_pressed(KEY_Q)
     if Input.is_key_pressed(KEY_F) and throw_cooldown <= 0:
         throw_pencil()
     if Input.is_key_pressed(KEY_E):
@@ -76,7 +83,11 @@ func throw_pencil() -> void:
     pencil.set_script(PencilScript)
     get_tree().current_scene.add_child(pencil)
     pencil.global_position = global_position + Vector2(30*facing,-34)
+    pencil.set_kind(throwable_index)
     pencil.launch(facing)
+
+func throwable_name() -> String:
+    return throwable_names[throwable_index]
 
 func take_damage() -> void:
     if invulnerable > 0:
