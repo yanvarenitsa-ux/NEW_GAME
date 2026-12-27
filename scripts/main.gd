@@ -169,10 +169,10 @@ func _make_teacher(kind: String, pos: Vector2) -> void:
         bosses.append(enemy)
         boss = enemy
 
-func _make_rival(class_name: String, pos: Vector2, tint: Color) -> void:
+func _make_rival(rival_class: String, pos: Vector2, tint: Color) -> void:
     var rival := CharacterBody2D.new()
     rival.set_script(RivalScript)
-    rival.set("rival_name", class_name)
+    rival.set("rival_name", rival_class)
     rival.set("shirt_color", tint)
     rival.set("target", player)
     rival.position = pos
