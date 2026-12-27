@@ -209,6 +209,7 @@ func _build_mobile_controls() -> void:
     _mobile_button("▶",Vector2(125,575),"right")
     _mobile_button("▲",Vector2(1030,575),"jump")
     _mobile_button("▼",Vector2(1030,495),"down")
+    _mobile_button("⚡",Vector2(1120,495),"dash")
     _mobile_button("✏",Vector2(1120,575),"throw")
     _mobile_button("🎒",Vector2(1210,575),"attack")
 
@@ -230,6 +231,8 @@ func _mobile_button(caption: String,pos: Vector2,action: String) -> void:
     elif action == "down":
         button.button_down.connect(func(): player.set_touch_climb_axis(1))
         button.button_up.connect(func(): player.set_touch_climb_axis(0))
+    elif action == "dash":
+        button.pressed.connect(func(): player.request_dash())
     elif action == "throw":
         button.pressed.connect(func(): player.throw_pencil())
     else:
