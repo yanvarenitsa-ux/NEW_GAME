@@ -62,7 +62,7 @@ func _physics_process(delta: float) -> void:
 
     if on_ladder and climb_axis != 0:
         velocity.y = climb_axis * CLIMB_SPEED
-    elif on_ladder and abs(velocity.y) < 80:
+    elif on_ladder:
         velocity.y = 0
     elif not is_on_floor():
         velocity.y += GRAVITY*delta
