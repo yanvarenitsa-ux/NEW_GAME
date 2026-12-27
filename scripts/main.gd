@@ -4,6 +4,7 @@ const PlayerScript = preload("res://scripts/player.gd")
 const CompanionScript = preload("res://scripts/companion.gd")
 const TeacherScript = preload("res://scripts/teacher.gd")
 const BadGradeScript = preload("res://scripts/bad_grade.gd")
+const RivalScript = preload("res://scripts/rival.gd")
 const WORLD_WIDTH := 8500.0
 const FLOOR_Y := 610.0
 
@@ -120,6 +121,11 @@ func _build_world() -> void:
     _make_teacher("boss_forest", Vector2(4700,390))
     _make_teacher("boss_ice", Vector2(6000,390))
     _make_teacher("boss_volcano", Vector2(8100,390))
+    _make_rival("Спорткласс", Vector2(1250,545), Color("#e66b55"))
+    _make_rival("Ботаники", Vector2(2050,545), Color("#5b9b70"))
+    _make_rival("Лесной отряд", Vector2(4300,545), Color("#7d9d4c"))
+    _make_rival("Ледяной класс", Vector2(5600,545), Color("#6caed8"))
+    _make_rival("Огненный класс", Vector2(7600,545), Color("#d96b3d"))
     _make_bad_grade(Vector2(590,530))
     _make_bad_grade(Vector2(1320,530))
     _make_bad_grade(Vector2(2020,530))
@@ -162,6 +168,15 @@ func _make_teacher(kind: String, pos: Vector2) -> void:
     if kind.begins_with("boss"):
         bosses.append(enemy)
         boss = enemy
+
+func _make_rival(class_name: String, pos: Vector2, tint: Color) -> void:
+    var rival := CharacterBody2D.new()
+    rival.set_script(RivalScript)
+    rival.set("rival_name", class_name)
+    rival.set("shirt_color", tint)
+    rival.set("target", player)
+    rival.position = pos
+    add_child(rival)
 
 func _make_bad_grade(pos: Vector2) -> void:
     var hazard := Area2D.new()
@@ -342,23 +357,29 @@ func _mobile_button(caption: String,pos: Vector2,action: String) -> void:
     else:
         button.pressed.connect(func(): player.request_attack())
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
     if not game_started:
         return
+    summon_cooldown = maxf(0.0, summon_cooldown - delta)
+    if Input.is_key_pressed(KEY_R) and summon_cooldown <= 0.0:
+        _summon_classmates()
     for i in grade_positions.size():
         if not collected[i] and player.global_position.distance_to(grade_positions[i]) < 48:
             collected[i] = true
             grades += 1
             _update_hud()
     _update_hud()
-    if player.global_position.x > WORLD_WIDTH-60 and not is_instance_valid(boss):
+    if player.global_position.x > WORLD_WIDTH-60 and _all_bosses_defeated():
         _show_finish()
 
 func _update_hud() -> void:
     var label := hud_layer.get_node_or_null("Score") as Label
     if label:
-        var boss_status := "     👑 Босс: %d/24" % int(boss.get("health")) if is_instance_valid(boss) else "     👑 Босс побеждён!"
-        label.text = "⭐ Оценки: %d     ❤️ Жизни: %d     Предмет: %s (Q)%s" % [grades,player.health,player.throwable_name(),boss_status]
+        var remaining_bosses := 0
+        for enemy in bosses:
+            if is_instance_valid(enemy):
+                remaining_bosses += 1
+        label.text = "⭐ Оценки: %d     ❤️ Жизни: %d     Предмет: %s (Q)     👑 Боссы: %d/%d     👥 R — призыв" % [grades,player.health,player.throwable_name(),remaining_bosses,bosses.size()]
 
 func _all_bosses_defeated() -> bool:
     for enemy in bosses:
@@ -382,7 +403,7 @@ func _summon_classmates() -> void:
         friend.set_script(CompanionScript)
         friend.set("target", player)
         friend.set("follow_offset", offsets[(active_count + i) % offsets.size()])
-        friend.position = player.global_position + friend.follow_offset
+        friend.position = player.global_position + offsets[(active_count + i) % offsets.size()]
         add_child(friend)
         classmates.append(friend)
 
