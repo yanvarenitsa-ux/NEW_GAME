@@ -18,7 +18,7 @@ func _ready() -> void:
     shape.radius = 32 if teacher_type == "boss" else 22
     shape.height = 96 if teacher_type == "boss" else 66
     collision.shape = shape
-    collision.position = Vector2(0,-33)
+    collision.position = Vector2(0,-48 if teacher_type == "boss" else -33)
     add_child(collision)
 
 func _physics_process(delta: float) -> void:
