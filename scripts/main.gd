@@ -26,16 +26,43 @@ func _ready() -> void:
 func _build_world() -> void:
     var sky := Polygon2D.new()
     sky.polygon = PackedVector2Array([Vector2(-1000,-100),Vector2(WORLD_WIDTH+1000,-100),Vector2(WORLD_WIDTH+1000,720),Vector2(-1000,720)])
-    sky.color = Color("#8bd5f5")
+    sky.color = Color("#a9cfe0")
     sky.z_index = -10
     add_child(sky)
+    _make_cloud(Vector2(220,145),1.0)
+    _make_cloud(Vector2(850,115),0.75)
+    _make_cloud(Vector2(1660,155),1.1)
+    var sun := Polygon2D.new()
+    var sun_points := PackedVector2Array()
+    for i in range(32):
+        var angle := TAU * float(i) / 32.0
+        sun_points.append(Vector2(cos(angle), sin(angle)) * 42)
+    sun.polygon = sun_points
+    sun.position = Vector2(1120,105)
+    sun.color = Color("#ffe5a1")
+    sun.z_index = -8
+    add_child(sun)
     for i in range(15):
         var building := Polygon2D.new()
         var x := float(i) * 190.0 - 50
         building.polygon = PackedVector2Array([Vector2(x,470),Vector2(x+25,390),Vector2(x+155,390),Vector2(x+180,470)])
-        building.color = Color("#79b5a8") if i % 2 == 0 else Color("#91c5b7")
+        building.color = Color("#738f91") if i % 2 == 0 else Color("#849fa0")
         building.z_index = -5
         add_child(building)
+        for row in range(2):
+            for col in range(3):
+                var window := ColorRect.new()
+                window.position = Vector2(x + 43 + col * 39, 408 + row * 28)
+                window.size = Vector2(23, 16)
+                window.color = Color("#d9e8df")
+                window.z_index = -4
+                add_child(window)
+                var window_glint := ColorRect.new()
+                window_glint.position = window.position + Vector2(3, 2)
+                window_glint.size = Vector2(5, 11)
+                window_glint.color = Color("#ffffff")
+                window_glint.z_index = -3
+                add_child(window_glint)
     _make_platform(Vector2(WORLD_WIDTH/2.0,FLOOR_Y+45),Vector2(WORLD_WIDTH,90),Color("#e8a65d"))
     for data in [[650,485,230],[1030,390,250],[1450,485,250],[1850,390,260],[2250,485,240]]:
         _make_platform(Vector2(data[0],data[1]),Vector2(data[2],24),Color("#f4c56b"))
@@ -62,6 +89,23 @@ func _build_world() -> void:
     player.add_child(camera)
     camera.enabled = true
 
+func _make_cloud(pos: Vector2, scale_factor: float) -> void:
+    var cloud := Node2D.new()
+    cloud.position = pos
+    cloud.scale = Vector2.ONE * scale_factor
+    cloud.z_index = -7
+    for part in [[Vector2(-28, 4), 22.0], [Vector2(0, -8), 29.0], [Vector2(29, 5), 21.0]]:
+        var puff := Polygon2D.new()
+        var points := PackedVector2Array()
+        for i in range(20):
+            var angle := TAU * float(i) / 20.0
+            points.append(Vector2(cos(angle), sin(angle)) * part[1])
+        puff.polygon = points
+        puff.position = part[0]
+        puff.color = Color("#edf4f0")
+        cloud.add_child(puff)
+    add_child(cloud)
+
 func _make_teacher(kind: String, pos: Vector2) -> void:
     var enemy := CharacterBody2D.new()
     enemy.name = kind.capitalize() + "Teacher"
@@ -85,6 +129,16 @@ func _make_platform(pos: Vector2, dimensions: Vector2, tint: Color) -> void:
     visual.polygon = PackedVector2Array([Vector2(-dimensions.x/2,-dimensions.y/2),Vector2(dimensions.x/2,-dimensions.y/2),Vector2(dimensions.x/2,dimensions.y/2),Vector2(-dimensions.x/2,dimensions.y/2)])
     visual.color = tint
     body.add_child(visual)
+    var top_edge := ColorRect.new()
+    top_edge.position = Vector2(-dimensions.x / 2.0, -dimensions.y / 2.0)
+    top_edge.size = Vector2(dimensions.x, 5)
+    top_edge.color = Color("#ffe0a0")
+    body.add_child(top_edge)
+    var front_edge := ColorRect.new()
+    front_edge.position = Vector2(-dimensions.x / 2.0, dimensions.y / 2.0 - 5)
+    front_edge.size = Vector2(dimensions.x, 5)
+    front_edge.color = Color("#a66d45")
+    body.add_child(front_edge)
     var collision := CollisionShape2D.new()
     var shape := RectangleShape2D.new()
     shape.size = dimensions
