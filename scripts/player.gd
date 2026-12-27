@@ -3,12 +3,16 @@ extends CharacterBody2D
 const SPEED := 300.0
 const JUMP_VELOCITY := -560.0
 const GRAVITY := 1450.0
+const PencilScript = preload("res://scripts/pencil.gd")
+
 var health := 3
 var touch_axis := 0.0
 var is_attacking := false
 var attack_timer := 0.0
+var throw_cooldown := 0.0
 var invulnerable := 0.0
 var facing := 1.0
+var gender := "boy"
 
 func _ready() -> void:
     var collision := CollisionShape2D.new()
@@ -18,6 +22,10 @@ func _ready() -> void:
     collision.shape = shape
     collision.position = Vector2(0,-29)
     add_child(collision)
+
+func set_gender(value: String) -> void:
+    gender = value
+    queue_redraw()
 
 func _physics_process(delta: float) -> void:
     if not is_on_floor():
@@ -34,11 +42,15 @@ func _physics_process(delta: float) -> void:
         facing = sign(axis)
     if (Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_action_just_pressed("ui_accept")) and is_on_floor():
         velocity.y = JUMP_VELOCITY
+    if Input.is_action_just_pressed("ui_select"):
+        throw_pencil()
     if Input.is_key_pressed(KEY_E):
         request_attack()
     if attack_timer > 0:
         attack_timer -= delta
         is_attacking = attack_timer > 0
+    if throw_cooldown > 0:
+        throw_cooldown -= delta
     if invulnerable > 0:
         invulnerable -= delta
     move_and_slide()
@@ -56,6 +68,16 @@ func request_attack() -> void:
         attack_timer = 0.28
         is_attacking = true
 
+func throw_pencil() -> void:
+    if throw_cooldown > 0:
+        return
+    throw_cooldown = 0.55
+    var pencil := Area2D.new()
+    pencil.set_script(PencilScript)
+    get_tree().current_scene.add_child(pencil)
+    pencil.global_position = global_position + Vector2(30*facing,-34)
+    pencil.launch(facing)
+
 func take_damage() -> void:
     if invulnerable > 0:
         return
@@ -71,14 +93,19 @@ func take_damage() -> void:
 func _draw() -> void:
     if invulnerable > 0 and int(Time.get_ticks_msec()/100)%2 == 0:
         return
-    draw_rect(Rect2(-15,-42,30,29),Color("#3978bd"))
+    var shirt := Color("#3978bd") if gender == "boy" else Color("#c45b9b")
+    var hair := Color("#593b2d") if gender == "boy" else Color("#493044")
+    draw_rect(Rect2(-15,-42,30,29),shirt)
     draw_circle(Vector2(0,-55),17,Color("#ffd2a6"))
-    draw_arc(Vector2(0,-58),17,PI,TAU,16,Color("#593b2d"),8)
+    draw_arc(Vector2(0,-58),17,PI,TAU,16,hair,8)
     draw_circle(Vector2(-6,-56),2.5,Color("#26364a"))
     draw_circle(Vector2(6,-56),2.5,Color("#26364a"))
     draw_line(Vector2(-9,-46),Vector2(9,-46),Color("#a64d45"),2)
     draw_rect(Rect2(-22,-39,9,24),Color("#d85d48"))
     draw_line(Vector2(-8,-13),Vector2(-12,0),Color("#283c59"),7)
     draw_line(Vector2(8,-13),Vector2(12,0),Color("#283c59"),7)
+    if gender == "girl":
+        draw_circle(Vector2(-15,-54),7,hair)
+        draw_circle(Vector2(15,-54),7,hair)
     if is_attacking:
         draw_arc(Vector2(31*facing,-27),25,-1.2,1.2,12,Color("#f4c56b"),7)
