@@ -225,6 +225,7 @@ func _process(_delta: float) -> void:
                 enemy.take_hit()
             else:
                 player.take_damage()
+    _update_hud()
     if player.global_position.x > WORLD_WIDTH-60:
         _show_finish()
 
