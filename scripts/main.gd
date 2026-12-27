@@ -144,15 +144,15 @@ func _build_menu() -> void:
     boy.position = Vector2(410,370)
     boy.size = Vector2(210,62)
     boy.add_theme_font_size_override("font_size",24)
-    boy.pressed.connect(func(): _select_gender("boy", boy, girl))
     panel.add_child(boy)
     var girl := Button.new()
     girl.text = "ДЕВОЧКА"
     girl.position = Vector2(660,370)
     girl.size = Vector2(210,62)
     girl.add_theme_font_size_override("font_size",24)
-    girl.pressed.connect(func(): _select_gender("girl", boy, girl))
     panel.add_child(girl)
+    boy.pressed.connect(func(): _select_gender("boy", boy, girl))
+    girl.pressed.connect(func(): _select_gender("girl", boy, girl))
     _select_gender("boy", boy, girl)
     var play := Button.new()
     play.text = "ИГРАТЬ"
