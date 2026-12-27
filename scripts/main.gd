@@ -14,6 +14,7 @@ var hud_layer: CanvasLayer
 var mobile_layer: CanvasLayer
 var grade_positions := [Vector2(470, 520), Vector2(760, 420), Vector2(1120, 520), Vector2(1510, 420), Vector2(1900, 520), Vector2(2240, 420)]
 var collected: Array[bool] = []
+var selected_gender := "boy"
 
 func _ready() -> void:
     for i in grade_positions.size():
@@ -112,10 +113,33 @@ func _build_menu() -> void:
     subtitle.position = Vector2(0,245)
     subtitle.size = Vector2(1280,45)
     panel.add_child(subtitle)
+    var choose_label := Label.new()
+    choose_label.text = "ВЫБЕРИ ПЕРСОНАЖА"
+    choose_label.add_theme_font_size_override("font_size",22)
+    choose_label.add_theme_color_override("font_color",Color.WHITE)
+    choose_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    choose_label.position = Vector2(0,320)
+    choose_label.size = Vector2(1280,35)
+    panel.add_child(choose_label)
+    var boy := Button.new()
+    boy.text = "МАЛЬЧИК"
+    boy.position = Vector2(410,370)
+    boy.size = Vector2(210,62)
+    boy.add_theme_font_size_override("font_size",24)
+    boy.pressed.connect(func(): _select_gender("boy", boy, girl))
+    panel.add_child(boy)
+    var girl := Button.new()
+    girl.text = "ДЕВОЧКА"
+    girl.position = Vector2(660,370)
+    girl.size = Vector2(210,62)
+    girl.add_theme_font_size_override("font_size",24)
+    girl.pressed.connect(func(): _select_gender("girl", boy, girl))
+    panel.add_child(girl)
+    _select_gender("boy", boy, girl)
     var play := Button.new()
     play.text = "ИГРАТЬ"
-    play.position = Vector2(490,350)
-    play.size = Vector2(300,75)
+    play.position = Vector2(490,455)
+    play.size = Vector2(300,70)
     play.add_theme_font_size_override("font_size",32)
     play.pressed.connect(_start_game)
     panel.add_child(play)
@@ -127,8 +151,14 @@ func _build_menu() -> void:
     hint.size = Vector2(1280,40)
     panel.add_child(hint)
 
+func _select_gender(gender: String, boy: Button, girl: Button) -> void:
+    selected_gender = gender
+    boy.modulate = Color("#ffe28a") if gender == "boy" else Color.WHITE
+    girl.modulate = Color("#ffe28a") if gender == "girl" else Color.WHITE
+
 func _start_game() -> void:
     game_started = true
+    player.set_gender(selected_gender)
     menu_layer.queue_free()
     _build_hud()
     _build_mobile_controls()
