@@ -11,14 +11,14 @@ const AttackScript = preload("res://scripts/teacher_attack.gd")
 
 func _ready() -> void:
     add_to_group("enemies")
-    if teacher_type == "boss":
+    if teacher_type.begins_with("boss"):
         health = 24
     var collision := CollisionShape2D.new()
     var shape := CapsuleShape2D.new()
-    shape.radius = 32 if teacher_type == "boss" else 22
-    shape.height = 96 if teacher_type == "boss" else 66
+    shape.radius = 32 if is_boss else 22
+    shape.height = 96 if is_boss else 66
     collision.shape = shape
-    collision.position = Vector2(0,-48 if teacher_type == "boss" else -33)
+    collision.position = Vector2(0,-48 if is_boss else -33)
     add_child(collision)
 
 func _physics_process(delta: float) -> void:
@@ -35,12 +35,12 @@ func _physics_process(delta: float) -> void:
     if not is_on_floor():
         velocity.y += 1400.0*delta
     move_and_slide()
-    if is_instance_valid(target) and attack_clock <= 0.0 and global_position.distance_to(target.global_position) < (760.0 if teacher_type == "boss" else 560.0):
+    if is_instance_valid(target) and attack_clock <= 0.0 and global_position.distance_to(target.global_position) < (900.0 if teacher_type.begins_with("boss") else 560.0):
         _launch_attack()
     queue_redraw()
 
 func _launch_attack() -> void:
-    attack_clock = 1.25 if teacher_type == "boss" else attack_cooldown
+    attack_clock = 1.05 if teacher_type.begins_with("boss") else attack_cooldown
     var shot := Area2D.new()
     shot.set_script(AttackScript)
     get_tree().current_scene.add_child(shot)
@@ -52,7 +52,7 @@ func take_hit(amount: int = 1) -> void:
         return
     hit_cooldown = 0.4
     health -= amount
-    position.x += 45 if teacher_type != "boss" else 22
+    position.x += 45 if not teacher_type.begins_with("boss") else 22
     if health <= 0:
         queue_free()
 
