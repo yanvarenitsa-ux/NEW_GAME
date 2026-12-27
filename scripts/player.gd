@@ -7,6 +7,9 @@ const PencilScript = preload("res://scripts/pencil.gd")
 
 var health := 3
 var touch_axis := 0.0
+var touch_climb_axis := 0.0
+var on_ladder := false
+const CLIMB_SPEED := 220.0
 var is_attacking := false
 var attack_timer := 0.0
 var throw_cooldown := 0.0
@@ -25,13 +28,43 @@ func _ready() -> void:
     collision.shape = shape
     collision.position = Vector2(0,-29)
     add_child(collision)
+    var ladder_detector := Area2D.new()
+    ladder_detector.name = "LadderDetector"
+    ladder_detector.position = Vector2(0, -29)
+    var detector_shape := CollisionShape2D.new()
+    var detector_rect := RectangleShape2D.new()
+    detector_rect.size = Vector2(48, 68)
+    detector_shape.shape = detector_rect
+    ladder_detector.add_child(detector_shape)
+    add_child(ladder_detector)
 
 func set_gender(value: String) -> void:
     gender = value
     queue_redraw()
 
 func _physics_process(delta: float) -> void:
-    if not is_on_floor():
+    var detector := get_node_or_null("LadderDetector") as Area2D
+    var touching_ladder := false
+    if detector:
+        for area in detector.get_overlapping_areas():
+            if area.is_in_group("ladders"):
+                touching_ladder = true
+                break
+    on_ladder = touching_ladder
+
+    var climb_axis := Input.get_axis("ui_up", "ui_down")
+    if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+        climb_axis = -1
+    elif Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+        climb_axis = 1
+    if touch_climb_axis != 0:
+        climb_axis = touch_climb_axis
+
+    if on_ladder and climb_axis != 0:
+        velocity.y = climb_axis * CLIMB_SPEED
+    elif on_ladder and abs(velocity.y) < 80:
+        velocity.y = 0
+    elif not is_on_floor():
         velocity.y += GRAVITY*delta
     var axis := Input.get_axis("ui_left","ui_right")
     if touch_axis != 0:
@@ -43,7 +76,7 @@ func _physics_process(delta: float) -> void:
     velocity.x = axis*SPEED
     if axis != 0:
         facing = sign(axis)
-    if (Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_action_just_pressed("ui_accept")) and is_on_floor():
+    if (Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("ui_accept")) and is_on_floor() and not on_ladder:
         velocity.y = JUMP_VELOCITY
     if Input.is_action_just_pressed("ui_page_up") or Input.is_key_pressed(KEY_Q):
         if not Input.is_key_pressed(KEY_Q) or not _q_was_down:
@@ -66,8 +99,13 @@ func _physics_process(delta: float) -> void:
 func set_touch_axis(value: float) -> void:
     touch_axis = value
 
+func set_touch_climb_axis(value: float) -> void:
+    touch_climb_axis = value
+
 func request_jump() -> void:
-    if is_on_floor():
+    if on_ladder:
+        velocity.y = -CLIMB_SPEED
+    elif is_on_floor():
         velocity.y = JUMP_VELOCITY
 
 func request_attack() -> void:
