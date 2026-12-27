@@ -106,6 +106,15 @@ func _make_ladder(pos: Vector2, height: float) -> void:
         rung.width = 5
         rung.default_color = Color("#c58b58")
         ladder.add_child(rung)
+    var ladder_area := Area2D.new()
+    ladder_area.name = "LadderArea"
+    ladder_area.add_to_group("ladders")
+    var ladder_collision := CollisionShape2D.new()
+    var ladder_shape := RectangleShape2D.new()
+    ladder_shape.size = Vector2(48, height)
+    ladder_collision.shape = ladder_shape
+    ladder_area.add_child(ladder_collision)
+    ladder.add_child(ladder_area)
     add_child(ladder)
 
 func _build_menu() -> void:
@@ -199,6 +208,7 @@ func _build_mobile_controls() -> void:
     _mobile_button("◀",Vector2(35,575),"left")
     _mobile_button("▶",Vector2(125,575),"right")
     _mobile_button("▲",Vector2(1030,575),"jump")
+    _mobile_button("▼",Vector2(1030,495),"down")
     _mobile_button("✏",Vector2(1120,575),"throw")
     _mobile_button("🎒",Vector2(1210,575),"attack")
 
@@ -217,6 +227,9 @@ func _mobile_button(caption: String,pos: Vector2,action: String) -> void:
         button.button_up.connect(func(): player.set_touch_axis(0))
     elif action == "jump":
         button.pressed.connect(func(): player.request_jump())
+    elif action == "down":
+        button.button_down.connect(func(): player.set_touch_climb_axis(1))
+        button.button_up.connect(func(): player.set_touch_climb_axis(0))
     elif action == "throw":
         button.pressed.connect(func(): player.throw_pencil())
     else:
