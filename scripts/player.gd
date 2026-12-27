@@ -178,11 +178,11 @@ func _draw() -> void:
     var hair := Color("#593b2d") if gender == "boy" else Color("#493044")
     # Мягкая тень под ногами добавляет объём.
     draw_circle(Vector2(0, 3), 15, Color(0.12, 0.17, 0.2, 0.22))
-    var moving := abs(velocity.x) > 10 or (on_ladder and abs(velocity.y) > 10)
+    var moving: bool = absf(velocity.x) > 10.0 or (on_ladder and absf(velocity.y) > 10.0)
     if dash_timer > 0:
         draw_arc(Vector2(-12*facing,-25),25,-0.8,0.8,12,Color("#fff0a6"),5)
     var stride := sin(walk_phase) * 11.0 if moving else 0.0
-    var bob := abs(sin(walk_phase * 2.0)) * 2.0 if moving else 0.0
+    var bob: float = absf(sin(walk_phase * 2.0)) * 2.0 if moving else 0.0
     draw_rect(Rect2(-15,-42-bob,30,29),shirt)
     draw_rect(Rect2(-15,-42-bob,5,29),shirt_shadow)
     draw_line(Vector2(-12,-37-bob),Vector2(12,-37-bob),Color("#ffffff",0.55),2)
