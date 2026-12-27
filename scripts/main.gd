@@ -3,11 +3,12 @@ extends Node2D
 const PlayerScript = preload("res://scripts/player.gd")
 const TeacherScript = preload("res://scripts/teacher.gd")
 const BadGradeScript = preload("res://scripts/bad_grade.gd")
-const WORLD_WIDTH := 2600.0
+const WORLD_WIDTH := 3800.0
 const FLOOR_Y := 610.0
 
 var player: CharacterBody2D
 var teachers: Array[CharacterBody2D] = []
+var boss: CharacterBody2D
 var grades := 0
 var game_started := false
 var menu_layer: CanvasLayer
@@ -64,9 +65,9 @@ func _build_world() -> void:
                 window_glint.z_index = -3
                 add_child(window_glint)
     _make_platform(Vector2(WORLD_WIDTH/2.0,FLOOR_Y+45),Vector2(WORLD_WIDTH,90),Color("#e8a65d"))
-    for data in [[650,485,230],[1030,390,250],[1450,485,250],[1850,390,260],[2250,485,240]]:
+    for data in [[650,485,230],[1030,390,250],[1450,485,250],[1850,390,260],[2250,485,240],[2860,485,260],[3300,450,360]]:
         _make_platform(Vector2(data[0],data[1]),Vector2(data[2],24),Color("#f4c56b"))
-    for data in [[650,545],[1030,450],[1450,545],[1850,450]]:
+    for data in [[650,545],[1030,450],[1450,545],[1850,450],[2860,545],[3300,510]]:
         _make_ladder(Vector2(data[0],data[1]),120)
     player = CharacterBody2D.new()
     player.name = "Player"
@@ -76,6 +77,8 @@ func _build_world() -> void:
     _make_teacher("physics", Vector2(900,545))
     _make_teacher("math", Vector2(1580,545))
     _make_teacher("craft", Vector2(2240,545))
+    _make_teacher("boss", Vector2(3300,390))
+    boss = get_node_or_null("BossTeacher") as CharacterBody2D
     _make_bad_grade(Vector2(590,530))
     _make_bad_grade(Vector2(1320,530))
     _make_bad_grade(Vector2(2020,530))
@@ -301,13 +304,14 @@ func _process(_delta: float) -> void:
             grades += 1
             _update_hud()
     _update_hud()
-    if player.global_position.x > WORLD_WIDTH-60:
+    if player.global_position.x > WORLD_WIDTH-60 and not is_instance_valid(boss):
         _show_finish()
 
 func _update_hud() -> void:
     var label := hud_layer.get_node_or_null("Score") as Label
     if label:
-        label.text = "⭐ Оценки: %d     ❤️ Жизни: %d     Предмет: %s (Q)" % [grades,player.health,player.throwable_name()]
+        var boss_status := "     👑 Босс: %d/24" % boss.health if is_instance_valid(boss) else "     👑 Босс побеждён!"
+        label.text = "⭐ Оценки: %d     ❤️ Жизни: %d     Предмет: %s (Q)%s" % [grades,player.health,player.throwable_name(),boss_status]
 
 func _show_finish() -> void:
     game_started = false
