@@ -1,14 +1,18 @@
 extends Node2D
 
 const PlayerScript = preload("res://scripts/player.gd")
+const CompanionScript = preload("res://scripts/companion.gd")
 const TeacherScript = preload("res://scripts/teacher.gd")
 const BadGradeScript = preload("res://scripts/bad_grade.gd")
-const WORLD_WIDTH := 3800.0
+const WORLD_WIDTH := 8500.0
 const FLOOR_Y := 610.0
 
 var player: CharacterBody2D
 var teachers: Array[CharacterBody2D] = []
 var boss: CharacterBody2D
+var bosses: Array[CharacterBody2D] = []
+var classmates: Array[Node2D] = []
+var summon_cooldown := 0.0
 var grades := 0
 var game_started := false
 var menu_layer: CanvasLayer
@@ -79,9 +83,30 @@ func _build_world() -> void:
     boss_title.add_theme_color_override("font_color", Color("#ffe28a"))
     boss_title.z_index = -4
     add_child(boss_title)
-    for data in [[650,485,230],[1030,390,250],[1450,485,250],[1850,390,260],[2250,485,240],[2860,485,260],[3300,450,360]]:
+    # Новые тематические миры после школьного уровня.
+    var world_regions := [
+        [3800.0, 170.0, 1500.0, 390.0, Color("#527b54"), "МИР 2 — ЗАЧАРОВАННЫЙ ЛЕС"],
+        [5300.0, 170.0, 1500.0, 390.0, Color("#5b83a8"), "МИР 3 — ЛЕДЯНОЙ ЗАМОК"],
+        [6800.0, 170.0, 1700.0, 390.0, Color("#9b5942"), "МИР 4 — ВУЛКАН ДРАКОНОВ"]
+    ]
+    for region in world_regions:
+        var region_bg := ColorRect.new()
+        region_bg.position = Vector2(region[0], region[1])
+        region_bg.size = Vector2(region[2], region[3])
+        region_bg.color = region[4]
+        region_bg.z_index = -6
+        add_child(region_bg)
+        var region_title := Label.new()
+        region_title.text = region[5]
+        region_title.position = Vector2(region[0] + 90.0, region[1] + 30.0)
+        region_title.size = Vector2(region[2] - 100.0, 55)
+        region_title.add_theme_font_size_override("font_size", 30)
+        region_title.add_theme_color_override("font_color", Color("#fff0b0"))
+        region_title.z_index = -4
+        add_child(region_title)
+    for data in [[650,485,230],[1030,390,250],[1450,485,250],[1850,390,260],[2250,485,240],[2860,485,260],[3300,450,360],[4100,485,260],[4700,450,360],[5300,485,260],[6000,450,360],[6600,485,260],[7350,450,360],[8100,450,420]]:
         _make_platform(Vector2(data[0],data[1]),Vector2(data[2],24),Color("#f4c56b"))
-    for data in [[650,545],[1030,450],[1450,545],[1850,450],[2860,545],[3300,510]]:
+    for data in [[650,545],[1030,450],[1450,545],[1850,450],[2860,545],[3300,510],[4100,545],[4700,510],[5300,545],[6000,510],[6600,545],[7350,510],[8100,510]]:
         _make_ladder(Vector2(data[0],data[1]),120)
     player = CharacterBody2D.new()
     player.name = "Player"
@@ -92,7 +117,9 @@ func _build_world() -> void:
     _make_teacher("math", Vector2(1580,545))
     _make_teacher("craft", Vector2(2240,545))
     _make_teacher("boss", Vector2(3300,390))
-    boss = get_node_or_null("BossTeacher") as CharacterBody2D
+    _make_teacher("boss_forest", Vector2(4700,390))
+    _make_teacher("boss_ice", Vector2(6000,390))
+    _make_teacher("boss_volcano", Vector2(8100,390))
     _make_bad_grade(Vector2(590,530))
     _make_bad_grade(Vector2(1320,530))
     _make_bad_grade(Vector2(2020,530))
@@ -132,6 +159,9 @@ func _make_teacher(kind: String, pos: Vector2) -> void:
     enemy.position = pos
     add_child(enemy)
     teachers.append(enemy)
+    if kind.begins_with("boss"):
+        bosses.append(enemy)
+        boss = enemy
 
 func _make_bad_grade(pos: Vector2) -> void:
     var hazard := Area2D.new()
@@ -242,7 +272,7 @@ func _build_menu() -> void:
     play.pressed.connect(_start_game)
     panel.add_child(play)
     var hint := Label.new()
-    hint.text = "A / D — движение     ПРОБЕЛ — прыжок     F — бросить предмет     Q — сменить предмет"
+    hint.text = "A / D — движение     ПРОБЕЛ — прыжок     F — бросить предмет     Q — сменить предмет     R — призвать друзей"
     hint.add_theme_font_size_override("font_size",18)
     hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     hint.position = Vector2(0,555)
@@ -283,6 +313,7 @@ func _build_mobile_controls() -> void:
     _mobile_button("⚡",Vector2(1120,495),"dash")
     _mobile_button("✏",Vector2(1120,575),"throw")
     _mobile_button("🎒",Vector2(1210,575),"attack")
+    _mobile_button("👥",Vector2(1210,495),"summon")
 
 func _mobile_button(caption: String,pos: Vector2,action: String) -> void:
     var button := Button.new()
@@ -306,6 +337,8 @@ func _mobile_button(caption: String,pos: Vector2,action: String) -> void:
         button.pressed.connect(func(): player.request_dash())
     elif action == "throw":
         button.pressed.connect(func(): player.throw_pencil())
+    elif action == "summon":
+        button.pressed.connect(_summon_classmates)
     else:
         button.pressed.connect(func(): player.request_attack())
 
@@ -326,6 +359,32 @@ func _update_hud() -> void:
     if label:
         var boss_status := "     👑 Босс: %d/24" % int(boss.get("health")) if is_instance_valid(boss) else "     👑 Босс побеждён!"
         label.text = "⭐ Оценки: %d     ❤️ Жизни: %d     Предмет: %s (Q)%s" % [grades,player.health,player.throwable_name(),boss_status]
+
+func _all_bosses_defeated() -> bool:
+    for enemy in bosses:
+        if is_instance_valid(enemy):
+            return false
+    return true
+
+func _summon_classmates() -> void:
+    if summon_cooldown > 0.0 or not game_started:
+        return
+    summon_cooldown = 12.0
+    var active_count := 0
+    for friend in classmates:
+        if is_instance_valid(friend):
+            active_count += 1
+    if active_count >= 3:
+        return
+    var offsets := [Vector2(-55, 0), Vector2(55, 0), Vector2(0, -35)]
+    for i in range(3 - active_count):
+        var friend := Node2D.new()
+        friend.set_script(CompanionScript)
+        friend.target = player
+        friend.follow_offset = offsets[(active_count + i) % offsets.size()]
+        friend.position = player.global_position + friend.follow_offset
+        add_child(friend)
+        classmates.append(friend)
 
 func _show_finish() -> void:
     game_started = false
