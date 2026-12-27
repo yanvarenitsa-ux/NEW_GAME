@@ -5,6 +5,9 @@ var speed := 720.0
 var lifetime := 2.4
 var item_kind := 0
 var damage := 1
+var exploding := false
+var explosion_timer := 0.0
+const EXPLOSION_RADIUS := 118.0
 
 func _ready() -> void:
     collision_layer = 0
@@ -34,19 +37,59 @@ func launch(value: float) -> void:
     direction = value
 
 func _physics_process(delta: float) -> void:
+    if exploding:
+        explosion_timer -= delta
+        if explosion_timer <= 0.0:
+            queue_free()
+        queue_redraw()
+        return
     global_position.x += direction*speed*delta
     lifetime -= delta
     if lifetime <= 0:
-        queue_free()
+        if item_kind == 0:
+            _explode()
+        else:
+            queue_free()
     queue_redraw()
 
 func _on_body_entered(body: Node2D) -> void:
-    if body.has_method("take_hit"):
-        for _hit in damage:
-            body.take_hit()
-    queue_free()
+    if exploding:
+        return
+    if item_kind == 0:
+        _explode()
+    else:
+        if body.has_method("take_hit"):
+            body.take_hit(damage)
+        queue_free()
+
+func _explode() -> void:
+    if exploding:
+        return
+    exploding = true
+    speed = 0.0
+    explosion_timer = 0.22
+    set_deferred("monitoring", false)
+    var collision := get_node_or_null("CollisionShape2D") as CollisionShape2D
+    if collision:
+        collision.set_deferred("disabled", true)
+    for enemy in get_tree().get_nodes_in_group("enemies"):
+        if is_instance_valid(enemy) and enemy is Node2D:
+            if global_position.distance_to(enemy.global_position) <= EXPLOSION_RADIUS and enemy.has_method("take_hit"):
+                enemy.take_hit(3)
+    queue_redraw()
 
 func _draw() -> void:
+    if exploding:
+        var progress := 1.0 - explosion_timer / 0.22
+        var radius := lerpf(12.0, EXPLOSION_RADIUS, progress)
+        draw_circle(Vector2.ZERO, radius, Color(1.0, 0.55, 0.12, 0.25))
+        draw_arc(Vector2.ZERO, radius, 0, TAU, 40, Color("#ffdf70"), 8)
+        draw_arc(Vector2.ZERO, radius * 0.65, 0, TAU, 32, Color("#ff7138"), 5)
+        for i in range(8):
+            var angle := TAU * float(i) / 8.0
+            var ray := Vector2(cos(angle), sin(angle))
+            draw_line(ray * radius * 0.45, ray * (radius + 12), Color("#fff1a8"), 4)
+        return
     if item_kind == 0:
         draw_line(Vector2(-15,0),Vector2(12,0),Color("#f4c542"),7)
         draw_line(Vector2(12,0),Vector2(19,0),Color("#e97870"),7)
