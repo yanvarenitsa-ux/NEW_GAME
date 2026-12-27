@@ -144,7 +144,7 @@ func _build_menu() -> void:
     play.pressed.connect(_start_game)
     panel.add_child(play)
     var hint := Label.new()
-    hint.text = "A / D — движение     ПРОБЕЛ — прыжок     E — удар рюкзаком"
+    hint.text = "A / D — движение     ПРОБЕЛ — прыжок     F — бросить карандаш     E — удар рюкзаком"
     hint.add_theme_font_size_override("font_size",18)
     hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     hint.position = Vector2(0,555)
@@ -180,7 +180,8 @@ func _build_mobile_controls() -> void:
     add_child(mobile_layer)
     _mobile_button("◀",Vector2(35,575),"left")
     _mobile_button("▶",Vector2(125,575),"right")
-    _mobile_button("▲",Vector2(1120,575),"jump")
+    _mobile_button("▲",Vector2(1030,575),"jump")
+    _mobile_button("✏",Vector2(1120,575),"throw")
     _mobile_button("🎒",Vector2(1210,575),"attack")
 
 func _mobile_button(caption: String,pos: Vector2,action: String) -> void:
@@ -198,6 +199,8 @@ func _mobile_button(caption: String,pos: Vector2,action: String) -> void:
         button.button_up.connect(func(): player.set_touch_axis(0))
     elif action == "jump":
         button.pressed.connect(func(): player.request_jump())
+    elif action == "throw":
+        button.pressed.connect(func(): player.throw_pencil())
     else:
         button.pressed.connect(func(): player.request_attack())
 
