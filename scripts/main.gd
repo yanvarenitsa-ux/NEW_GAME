@@ -380,8 +380,8 @@ func _summon_classmates() -> void:
     for i in range(3 - active_count):
         var friend := Node2D.new()
         friend.set_script(CompanionScript)
-        friend.target = player
-        friend.follow_offset = offsets[(active_count + i) % offsets.size()]
+        friend.set("target", player)
+        friend.set("follow_offset", offsets[(active_count + i) % offsets.size()])
         friend.position = player.global_position + friend.follow_offset
         add_child(friend)
         classmates.append(friend)
