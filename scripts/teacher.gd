@@ -11,10 +11,12 @@ const AttackScript = preload("res://scripts/teacher_attack.gd")
 
 func _ready() -> void:
     add_to_group("enemies")
+    if teacher_type == "boss":
+        health = 24
     var collision := CollisionShape2D.new()
     var shape := CapsuleShape2D.new()
-    shape.radius = 22
-    shape.height = 66
+    shape.radius = 32 if teacher_type == "boss" else 22
+    shape.height = 96 if teacher_type == "boss" else 66
     collision.shape = shape
     collision.position = Vector2(0,-33)
     add_child(collision)
@@ -25,32 +27,52 @@ func _physics_process(delta: float) -> void:
     hit_cooldown = maxf(0.0, hit_cooldown - delta)
     var patrol_speed := 1.2 if teacher_type == "physics" else (1.7 if teacher_type == "math" else 0.85)
     var patrol_width := 65.0 if teacher_type != "craft" else 95.0
-    velocity.x = sin(patrol_time*patrol_speed)*patrol_width
+    if teacher_type == "boss" and is_instance_valid(target):
+        var distance_x := target.global_position.x - global_position.x
+        velocity.x = sign(distance_x) * 125.0 if abs(distance_x) > 155.0 else 0.0
+    else:
+        velocity.x = sin(patrol_time*patrol_speed)*patrol_width
     if not is_on_floor():
         velocity.y += 1400.0*delta
     move_and_slide()
-    if is_instance_valid(target) and attack_clock <= 0.0 and global_position.distance_to(target.global_position) < 560.0:
+    if is_instance_valid(target) and attack_clock <= 0.0 and global_position.distance_to(target.global_position) < (760.0 if teacher_type == "boss" else 560.0):
         _launch_attack()
     queue_redraw()
 
 func _launch_attack() -> void:
-    attack_clock = attack_cooldown
+    attack_clock = 1.25 if teacher_type == "boss" else attack_cooldown
     var shot := Area2D.new()
     shot.set_script(AttackScript)
     get_tree().current_scene.add_child(shot)
     shot.global_position = global_position + Vector2(0,-42)
     shot.configure(teacher_type, target.global_position - shot.global_position)
 
-func take_hit() -> void:
+func take_hit(amount: int = 1) -> void:
     if hit_cooldown > 0.0:
         return
     hit_cooldown = 0.4
-    health -= 1
-    position.x += 45
+    health -= amount
+    position.x += 45 if teacher_type != "boss" else 22
     if health <= 0:
         queue_free()
 
 func _draw() -> void:
+    if teacher_type == "boss":
+        draw_circle(Vector2(0, 4), 35, Color(0.1, 0.08, 0.12, 0.25))
+        draw_rect(Rect2(-30,-67,60,58),Color("#493b58"))
+        draw_rect(Rect2(-25,-61,50,12),Color("#80658f"))
+        draw_circle(Vector2(0,-83),29,Color("#c48d72"))
+        draw_arc(Vector2(0,-91),29,PI,TAU,20,Color("#30283d"),12)
+        draw_circle(Vector2(-10,-84),4,Color("#ff4545"))
+        draw_circle(Vector2(10,-84),4,Color("#ff4545"))
+        draw_line(Vector2(-12,-70),Vector2(12,-70),Color("#4b2028"),4)
+        draw_line(Vector2(-24,-54),Vector2(-39,-28),Color("#c48d72"),9)
+        draw_line(Vector2(24,-54),Vector2(39,-28),Color("#c48d72"),9)
+        draw_line(Vector2(-17,-9),Vector2(-22,0),Color("#272538"),11)
+        draw_line(Vector2(17,-9),Vector2(22,0),Color("#272538"),11)
+        draw_colored_polygon(PackedVector2Array([Vector2(-23,-111),Vector2(-34,-137),Vector2(-10,-122)]),Color("#e2b64f"))
+        draw_colored_polygon(PackedVector2Array([Vector2(23,-111),Vector2(34,-137),Vector2(10,-122)]),Color("#e2b64f"))
+        return
     var coat := Color("#f1f0e8") if teacher_type == "physics" else (Color("#b7a2d8") if teacher_type == "math" else Color("#5d9b78"))
     draw_rect(Rect2(-19,-49,38,42),coat)
     draw_circle(Vector2(0,-62),19,Color("#e8b58c"))
