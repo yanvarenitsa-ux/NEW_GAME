@@ -59,7 +59,11 @@ jobs:
           test -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk
           test -f ~/.local/share/godot/export_templates/4.3.stable/android_release.apk
           mkdir -p build/android
-          keytool -genkeypair -v -keystore /root/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          if [ ! -f /root/debug.keystore ] || ! keytool -list -keystore /root/debug.keystore -storepass android -alias androiddebugkey >/dev/null 2>&1; then
+            rm -f /root/debug.keystore
+            keytool -genkeypair -v -keystore /root/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          keytool -list -keystore /root/debug.keystore -storepass android -alias androiddebugkey
           test -f /root/debug.keystore
 
       - name: Import and validate project
