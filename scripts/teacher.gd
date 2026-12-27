@@ -3,6 +3,11 @@ extends CharacterBody2D
 var health := 3
 var teacher_type := "physics"
 var patrol_time := 0.0
+var target: Node2D
+var attack_cooldown := 1.8
+var attack_clock := 1.0
+var hit_cooldown := 0.0
+const AttackScript = preload("res://scripts/teacher_attack.gd")
 
 func _ready() -> void:
     add_to_group("enemies")
@@ -16,15 +21,30 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
     patrol_time += delta
+    attack_clock -= delta
+    hit_cooldown = maxf(0.0, hit_cooldown - delta)
     var patrol_speed := 1.2 if teacher_type == "physics" else (1.7 if teacher_type == "math" else 0.85)
     var patrol_width := 65.0 if teacher_type != "craft" else 95.0
     velocity.x = sin(patrol_time*patrol_speed)*patrol_width
     if not is_on_floor():
         velocity.y += 1400.0*delta
     move_and_slide()
+    if is_instance_valid(target) and attack_clock <= 0.0 and global_position.distance_to(target.global_position) < 560.0:
+        _launch_attack()
     queue_redraw()
 
+func _launch_attack() -> void:
+    attack_clock = attack_cooldown
+    var shot := Area2D.new()
+    shot.set_script(AttackScript)
+    get_tree().current_scene.add_child(shot)
+    shot.global_position = global_position + Vector2(0,-42)
+    shot.configure(teacher_type, target.global_position - shot.global_position)
+
 func take_hit() -> void:
+    if hit_cooldown > 0.0:
+        return
+    hit_cooldown = 0.4
     health -= 1
     position.x += 45
     if health <= 0:
