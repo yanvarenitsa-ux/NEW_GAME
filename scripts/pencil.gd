@@ -3,6 +3,8 @@ extends Area2D
 var direction := 1.0
 var speed := 720.0
 var lifetime := 2.4
+var item_kind := 0
+var damage := 1
 
 func _ready() -> void:
     collision_layer = 0
@@ -13,6 +15,19 @@ func _ready() -> void:
     collision.shape = shape
     add_child(collision)
     body_entered.connect(_on_body_entered)
+    queue_redraw()
+
+func set_kind(value: int) -> void:
+    item_kind = clampi(value, 0, 2)
+    if item_kind == 1:
+        speed = 570.0
+        damage = 1
+    elif item_kind == 2:
+        speed = 850.0
+        damage = 2
+    else:
+        speed = 720.0
+        damage = 1
     queue_redraw()
 
 func launch(value: float) -> void:
@@ -27,10 +42,19 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(body: Node2D) -> void:
     if body.has_method("take_hit"):
-        body.take_hit()
+        for _hit in damage:
+            body.take_hit()
     queue_free()
 
 func _draw() -> void:
-    draw_line(Vector2(-15,0),Vector2(12,0),Color("#f4c542"),7)
-    draw_line(Vector2(12,0),Vector2(19,0),Color("#e97870"),7)
-    draw_colored_polygon(PackedVector2Array([Vector2(-19,0),Vector2(-11,-5),Vector2(-11,5)]),Color("#d7c3a2"))
+    if item_kind == 0:
+        draw_line(Vector2(-15,0),Vector2(12,0),Color("#f4c542"),7)
+        draw_line(Vector2(12,0),Vector2(19,0),Color("#e97870"),7)
+        draw_colored_polygon(PackedVector2Array([Vector2(-19,0),Vector2(-11,-5),Vector2(-11,5)]),Color("#d7c3a2"))
+    elif item_kind == 1:
+        draw_rect(Rect2(-13,-7,26,14),Color("#f18d9b"))
+        draw_rect(Rect2(-8,-4,16,3),Color("#ffd6dc"))
+    else:
+        draw_rect(Rect2(-19,-4,38,8),Color("#f4d45c"))
+        for mark in range(5):
+            draw_line(Vector2(-13+mark*6,-4),Vector2(-13+mark*6,-1),Color("#725b30"),1)
