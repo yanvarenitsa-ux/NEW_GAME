@@ -59,7 +59,8 @@ jobs:
           test -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk
           test -f ~/.local/share/godot/export_templates/4.3.stable/android_release.apk
           mkdir -p build/android
-          keytool -genkeypair -v -keystore /tmp/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          keytool -genkeypair -v -keystore /root/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          test -f /root/debug.keystore
 
       - name: Import and validate project
         shell: bash
@@ -81,7 +82,7 @@ jobs:
 
       - name: Export debug APK
         env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /tmp/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /root/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
           ANDROID_HOME: /usr/lib/android-sdk
