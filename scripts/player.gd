@@ -174,25 +174,35 @@ func _draw() -> void:
     if invulnerable > 0 and int(Time.get_ticks_msec()/100)%2 == 0:
         return
     var shirt := Color("#3978bd") if gender == "boy" else Color("#c45b9b")
+    var shirt_shadow := Color("#24517f") if gender == "boy" else Color("#8e3f70")
     var hair := Color("#593b2d") if gender == "boy" else Color("#493044")
+    # Мягкая тень под ногами добавляет объём.
+    draw_circle(Vector2(0, 3), 15, Color(0.12, 0.17, 0.2, 0.22))
     var moving := abs(velocity.x) > 10 or (on_ladder and abs(velocity.y) > 10)
     if dash_timer > 0:
         draw_arc(Vector2(-12*facing,-25),25,-0.8,0.8,12,Color("#fff0a6"),5)
     var stride := sin(walk_phase) * 11.0 if moving else 0.0
     var bob := abs(sin(walk_phase * 2.0)) * 2.0 if moving else 0.0
     draw_rect(Rect2(-15,-42-bob,30,29),shirt)
+    draw_rect(Rect2(-15,-42-bob,5,29),shirt_shadow)
+    draw_line(Vector2(-12,-37-bob),Vector2(12,-37-bob),Color("#ffffff",0.55),2)
     draw_circle(Vector2(0,-55-bob),17,Color("#ffd2a6"))
     draw_arc(Vector2(0,-58-bob),17,PI,TAU,16,hair,8)
+    draw_arc(Vector2(0,-57-bob),15,PI + 0.25,PI + 2.6,12,hair,5)
     draw_circle(Vector2(-6,-56-bob),2.5,Color("#26364a"))
     draw_circle(Vector2(6,-56-bob),2.5,Color("#26364a"))
     draw_line(Vector2(-9,-46-bob),Vector2(9,-46-bob),Color("#a64d45"),2)
     draw_rect(Rect2(-22,-39-bob,9,24),Color("#d85d48"))
+    draw_rect(Rect2(-18,-39-bob,4,19),Color("#8d3e35"))
+    draw_line(Vector2(9,-39-bob),Vector2(4,-17-bob),Color("#d7c7a0"),3)
     # Руки двигаются в противофазе с ногами.
     draw_line(Vector2(-13,-36-bob),Vector2(-20-stride*0.55,-20),Color("#ffd2a6"),6)
     draw_line(Vector2(13,-36-bob),Vector2(20+stride*0.55,-20),Color("#ffd2a6"),6)
     # Ноги поочерёдно выносятся вперёд при ходьбе.
-    draw_line(Vector2(-7,-14-bob),Vector2(-8-stride,0),Color("#283c59"),7)
-    draw_line(Vector2(7,-14-bob),Vector2(8+stride,0),Color("#283c59"),7)
+    draw_line(Vector2(-7,-14-bob),Vector2(-8-stride,-1),Color("#283c59"),7)
+    draw_line(Vector2(7,-14-bob),Vector2(8+stride,-1),Color("#283c59"),7)
+    draw_line(Vector2(-8-stride,-1),Vector2(-11-stride,1),Color("#202c3b"),5)
+    draw_line(Vector2(8+stride,-1),Vector2(11+stride,1),Color("#202c3b"),5)
     if gender == "girl":
         draw_circle(Vector2(-15,-54),7,hair)
         draw_circle(Vector2(15,-54),7,hair)
