@@ -31,8 +31,16 @@ jobs:
             cp /root/.config/godot/editor_settings-4.3.tres ~/.config/godot/
           fi
           touch ~/.config/godot/editor_settings-4.3.tres
-          grep -q 'export/android/android_sdk_path' ~/.config/godot/editor_settings-4.3.tres || echo 'export/android/android_sdk_path = "/usr/lib/android-sdk"' >> ~/.config/godot/editor_settings-4.3.tres
-          grep -q 'export/android/java_sdk_path' ~/.config/godot/editor_settings-4.3.tres || echo 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"' >> ~/.config/godot/editor_settings-4.3.tres
+          if grep -q '^export/android/android_sdk_path' ~/.config/godot/editor_settings-4.3.tres; then
+            sed -i 's|^export/android/android_sdk_path.*|export/android/android_sdk_path = "/usr/lib/android-sdk"|' ~/.config/godot/editor_settings-4.3.tres
+          else
+            echo 'export/android/android_sdk_path = "/usr/lib/android-sdk"' >> ~/.config/godot/editor_settings-4.3.tres
+          fi
+          if grep -q '^export/android/java_sdk_path' ~/.config/godot/editor_settings-4.3.tres; then
+            sed -i 's|^export/android/java_sdk_path.*|export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"|' ~/.config/godot/editor_settings-4.3.tres
+          else
+            echo 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"' >> ~/.config/godot/editor_settings-4.3.tres
+          fi
           export ANDROID_HOME=/usr/lib/android-sdk
           export ANDROID_SDK_ROOT=/usr/lib/android-sdk
           set +o pipefail
@@ -41,9 +49,15 @@ jobs:
           sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
-          echo "=== Godot export templates ==="
-          find ~/.local/share/godot/export_templates -maxdepth 2 -type f -printf '%p\n'
+          test -d /usr/lib/jvm/java-17-openjdk-amd64
+          echo "=== Effective Godot editor settings ==="
+          cat ~/.config/godot/editor_settings-4.3.tres
+          echo "=== Android SDK packages ==="
+          ls -la "$ANDROID_HOME/platforms/android-34"
+          ls -la "$ANDROID_HOME/build-tools/34.0.0"
+          echo "=== Godot Android export templates ==="
           test -f ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk
+          test -f ~/.local/share/godot/export_templates/4.3.stable/android_release.apk
           mkdir -p build/android
           keytool -genkeypair -v -keystore /tmp/debug.keystore -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 
