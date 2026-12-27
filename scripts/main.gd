@@ -310,7 +310,7 @@ func _process(_delta: float) -> void:
 func _update_hud() -> void:
     var label := hud_layer.get_node_or_null("Score") as Label
     if label:
-        var boss_status := "     👑 Босс: %d/24" % boss.health if is_instance_valid(boss) else "     👑 Босс побеждён!"
+        var boss_status := "     👑 Босс: %d/24" % int(boss.get("health")) if is_instance_valid(boss) else "     👑 Босс побеждён!"
         label.text = "⭐ Оценки: %d     ❤️ Жизни: %d     Предмет: %s (Q)%s" % [grades,player.health,player.throwable_name(),boss_status]
 
 func _show_finish() -> void:
