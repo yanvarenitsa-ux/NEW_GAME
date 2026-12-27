@@ -65,6 +65,20 @@ func _build_world() -> void:
                 window_glint.z_index = -3
                 add_child(window_glint)
     _make_platform(Vector2(WORLD_WIDTH/2.0,FLOOR_Y+45),Vector2(WORLD_WIDTH,90),Color("#e8a65d"))
+    var boss_zone := ColorRect.new()
+    boss_zone.position = Vector2(2700, 170)
+    boss_zone.size = Vector2(1080, 390)
+    boss_zone.color = Color("#59465f")
+    boss_zone.z_index = -6
+    add_child(boss_zone)
+    var boss_title := Label.new()
+    boss_title.text = "ФИНАЛЬНЫЙ УРОВЕНЬ — БИТВА С ДИРЕКТОРОМ!"
+    boss_title.position = Vector2(2820, 210)
+    boss_title.size = Vector2(900, 55)
+    boss_title.add_theme_font_size_override("font_size", 30)
+    boss_title.add_theme_color_override("font_color", Color("#ffe28a"))
+    boss_title.z_index = -4
+    add_child(boss_title)
     for data in [[650,485,230],[1030,390,250],[1450,485,250],[1850,390,260],[2250,485,240],[2860,485,260],[3300,450,360]]:
         _make_platform(Vector2(data[0],data[1]),Vector2(data[2],24),Color("#f4c56b"))
     for data in [[650,545],[1030,450],[1450,545],[1850,450],[2860,545],[3300,510]]:
