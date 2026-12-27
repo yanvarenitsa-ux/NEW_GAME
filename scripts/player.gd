@@ -140,9 +140,18 @@ func request_dash() -> void:
         facing = 1.0
 
 func request_attack() -> void:
-    if attack_timer <= 0:
-        attack_timer = 0.28
-        is_attacking = true
+    if attack_timer > 0.0:
+        return
+    attack_timer = 0.32
+    is_attacking = true
+    for rival in get_tree().get_nodes_in_group("rivals"):
+        if not is_instance_valid(rival):
+            continue
+        var distance := global_position.distance_to(rival.global_position)
+        var direction := sign(rival.global_position.x - global_position.x)
+        if distance <= 105.0 and (direction == facing or absf(rival.global_position.y - global_position.y) > 35.0):
+            if rival.has_method("take_hit"):
+                rival.take_hit(1)
 
 func throw_pencil() -> void:
     if throw_cooldown > 0:
