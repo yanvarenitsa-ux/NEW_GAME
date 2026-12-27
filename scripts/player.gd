@@ -10,6 +10,12 @@ var touch_axis := 0.0
 var touch_climb_axis := 0.0
 var on_ladder := false
 const CLIMB_SPEED := 220.0
+const DASH_SPEED := 900.0
+const DASH_DURATION := 0.18
+const DASH_COOLDOWN := 0.9
+var dash_timer := 0.0
+var dash_cooldown := 0.0
+var _shift_was_down := false
 var is_attacking := false
 var attack_timer := 0.0
 var throw_cooldown := 0.0
@@ -74,9 +80,19 @@ func _physics_process(delta: float) -> void:
         axis = -1
     elif Input.is_key_pressed(KEY_D):
         axis = 1
-    velocity.x = axis*SPEED
     if axis != 0:
         facing = sign(axis)
+    var shift_down := Input.is_key_pressed(KEY_SHIFT)
+    if shift_down and not _shift_was_down:
+        request_dash()
+    _shift_was_down = shift_down
+    if dash_timer > 0:
+        dash_timer = maxf(0.0, dash_timer - delta)
+        velocity.x = facing * DASH_SPEED
+    else:
+        velocity.x = axis*SPEED
+    if dash_cooldown > 0:
+        dash_cooldown = maxf(0.0, dash_cooldown - delta)
     if (Input.is_key_pressed(KEY_SPACE) or Input.is_action_just_pressed("ui_accept")) and is_on_floor() and not on_ladder:
         velocity.y = JUMP_VELOCITY
     if Input.is_action_just_pressed("ui_page_up") or Input.is_key_pressed(KEY_Q):
@@ -110,6 +126,18 @@ func request_jump() -> void:
         velocity.y = -CLIMB_SPEED
     elif is_on_floor():
         velocity.y = JUMP_VELOCITY
+
+func request_dash() -> void:
+    if dash_cooldown > 0:
+        return
+    dash_timer = DASH_DURATION
+    dash_cooldown = DASH_COOLDOWN
+    if touch_axis != 0:
+        facing = sign(touch_axis)
+    elif Input.is_key_pressed(KEY_A):
+        facing = -1.0
+    elif Input.is_key_pressed(KEY_D):
+        facing = 1.0
 
 func request_attack() -> void:
     if attack_timer <= 0:
@@ -148,6 +176,8 @@ func _draw() -> void:
     var shirt := Color("#3978bd") if gender == "boy" else Color("#c45b9b")
     var hair := Color("#593b2d") if gender == "boy" else Color("#493044")
     var moving := abs(velocity.x) > 10 or (on_ladder and abs(velocity.y) > 10)
+    if dash_timer > 0:
+        draw_arc(Vector2(-12*facing,-25),25,-0.8,0.8,12,Color("#fff0a6"),5)
     var stride := sin(walk_phase) * 11.0 if moving else 0.0
     var bob := abs(sin(walk_phase * 2.0)) * 2.0 if moving else 0.0
     draw_rect(Rect2(-15,-42-bob,30,29),shirt)
