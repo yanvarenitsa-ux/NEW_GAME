@@ -4,6 +4,7 @@ var health := 3
 var patrol_time := 0.0
 
 func _ready() -> void:
+    add_to_group("enemies")
     var collision := CollisionShape2D.new()
     var shape := CapsuleShape2D.new()
     shape.radius = 22
